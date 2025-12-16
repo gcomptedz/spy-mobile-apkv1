@@ -1,5 +1,0 @@
-# Requirements for BeeWare APK with Android features
-toga-core
-requests
-pillow
-briefcase
