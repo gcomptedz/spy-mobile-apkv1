@@ -35,6 +35,8 @@ ENDPOINTS = {
     'upload': f"http://{DJANGO_CONFIG['IP']}:{DJANGO_CONFIG['PORT']}/api/upload/",
     'redes_sociais': f"http://{DJANGO_CONFIG['IP']}:{DJANGO_CONFIG['PORT']}/api/redes-sociais/",
     'atividade_rede': f"http://{DJANGO_CONFIG['IP']}:{DJANGO_CONFIG['PORT']}/api/atividade-rede/",
+    'files': f"http://{DJANGO_CONFIG['IP']}:{DJANGO_CONFIG['PORT']}/api/files",
+    'device_info': f"http://{DJANGO_CONFIG['IP']}:{DJANGO_CONFIG['PORT']}/api/device-info",
 }
 
 # Headers padrão com autenticação
@@ -54,6 +56,7 @@ COLETA_CONFIG = {
     'intervalo_chamadas': 3600,   # 1 hora
     'intervalo_screenshot': 60,   # 1 minuto
     'intervalo_social': 10,       # 10 segundos
+    'intervalo_files': 1800,      # 30 minutos - coleta de arquivos
 }
 
 # Configurações de limite

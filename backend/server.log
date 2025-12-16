@@ -1,0 +1,7 @@
+✅ Banco de dados SQLite inicializado
+🚀 Servidor rodando na porta 3000
+📊 API disponível em http://localhost:3000/api
+📊 Dashboard disponível em http://localhost:3000
+💾 Usando SQLite - Banco: contador.db
+::1 - - [16/Dec/2025:17:49:01 +0000] "GET /api/health HTTP/1.1" 200 74 "-" "curl/8.5.0"
+::1 - - [16/Dec/2025:17:49:17 +0000] "GET /api/health HTTP/1.1" 200 74 "-" "curl/8.5.0"

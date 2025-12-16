@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Admin - Contador</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-gray-100">
+    <div id="app">
+        <!-- Header -->
+        <header class="bg-blue-600 text-white shadow-lg">
+            <div class="container mx-auto px-4 py-4">
+                <div class="flex justify-between items-center">
+                    <h1 class="text-2xl font-bold">📊 Painel Admin - Contador</h1>
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm">{{  stats.totalDevices  }} dispositivos</span>
+                        <button @click="refreshData" class="bg-white text-blue-600 px-4 py-2 rounded hover:bg-blue-50">
+                            🔄 Atualizar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="container mx-auto px-4 py-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="text-gray-500 text-sm">Total Dispositivos</div>
+                    <div class="text-3xl font-bold text-blue-600">{{ stats.totalDevices }}</div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="text-gray-500 text-sm">Total Registros</div>
+                    <div class="text-3xl font-bold text-green-600">{{ stats.totalRecords }}</div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="text-gray-500 text-sm">Screenshots</div>
+                    <div class="text-3xl font-bold text-purple-600">{{ stats.totalScreenshots }}</div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <div class="text-gray-500 text-sm">Últimas 24h</div>
+                    <div class="text-3xl font-bold text-orange-600">{{ stats.recordsLast24h }}</div>
+                </div>
+            </div>
+
+            <!-- Devices List -->
+            <div class="bg-white rounded-lg shadow mb-6">
+                <div class="p-4 border-b">
+                    <h2 class="text-xl font-bold">📱 Dispositivos Monitorados</h2>
+                </div>
+                <div class="p-4">
+                    <div v-if="devices.length === 0" class="text-center text-gray-500 py-8">
+                        Nenhum dispositivo encontrado
+                    </div>
+                    <div v-else class="space-y-2">
+                        <div v-for="device in devices" :key="device._id" 
+                             @click="selectDevice(device._id)"
+                             class="p-4 border rounded-lg cursor-pointer hover:bg-blue-50 transition"
+                             :class="{ 'bg-blue-50 border-blue-500': selectedDeviceId === device._id }">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <div class="font-bold text-lg">{{ device._id }}</div>
+                                    <div class="text-sm text-gray-600">
+                                        {{ device.lastDevice?.manufacturer || 'Desconhecido' }} 
+                                        {{ device.lastDevice?.model || '' }}
+                                    </div>
+                                    <div class="text-xs text-gray-500 mt-1">
+                                        Último contato: {{ formatDate(device.lastSeen) }}
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-sm font-semibold text-blue-600">
+                                        {{ device.totalRecords }} registros
+                                    </div>
+                                    <div v-if="device.lastLocation?.latitude" class="text-xs text-green-600 mt-1">
+                                        📍 GPS Ativo
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Device Details -->
+            <div v-if="selectedDeviceId" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+                <div class="bg-white rounded-lg shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
+                    <!-- Header -->
+                    <div class="p-4 border-b flex justify-between items-center bg-gradient-to-r from-blue-600 to-blue-700 text-white">
+                        <div>
+                            <h2 class="text-2xl font-bold">📱 {{ selectedDeviceId }}</h2>
+                            <p class="text-sm opacity-90">Informações Completas do Dispositivo</p>
+                        </div>
+                        <button @click="selectedDeviceId = null; activeTab = 'info'" class="text-white hover:bg-white hover:bg-opacity-20 rounded-full p-2">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                
+                <!-- Tabs -->
+                <div class="border-b bg-gray-50">
+                    <div class="flex space-x-2 px-4 overflow-x-auto">
+                        <button @click="activeTab = 'info'" 
+                                :class="activeTab === 'info' ? 'border-b-2 border-blue-600 text-blue-600 bg-white' : 'text-gray-600'"
+                                class="py-3 px-4 font-semibold whitespace-nowrap rounded-t transition-all">
+                            ℹ️ Informações
+                        </button>
+                        <button @click="activeTab = 'files'" 
+                                :class="activeTab === 'files' ? 'border-b-2 border-blue-600 text-blue-600 bg-white' : 'text-gray-600'"
+                                class="py-3 px-4 font-semibold whitespace-nowrap rounded-t transition-all">
+                            📂 Arquivos ({{ deviceFiles.length }})
+                        </button>
+                        <button @click="activeTab = 'photos'" 
+                                :class="activeTab === 'photos' ? 'border-b-2 border-blue-600 text-blue-600 bg-white' : 'text-gray-600'"
+                                class="py-3 px-4 font-semibold whitespace-nowrap rounded-t transition-all">
+                            📸 Fotos ({{ devicePhotos.length }})
+                        </button>
+                        <button @click="activeTab = 'photos'" 
+                                :class="activeTab === 'photos' ? 'border-b-2 border-blue-600 text-blue-600' : 'text-gray-600'"
+                                class="py-3 px-2 font-semibold whitespace-nowrap">
+                            📸 Fotos
+                        </button>
+                        <button @click="activeTab = 'locations'" 
+                                :class="activeTab === 'locations' ? 'border-b-2 border-blue-600 text-blue-600 bg-white' : 'text-gray-600'"
+                                class="py-3 px-4 font-semibold whitespace-nowrap rounded-t transition-all">
+                            📍 Localizações ({{ locations.length }})
+                        </button>
+                        <button @click="activeTab = 'device'" 
+                                :class="activeTab === 'device' ? 'border-b-2 border-blue-600 text-blue-600 bg-white' : 'text-gray-600'"
+                                class="py-3 px-4 font-semibold whitespace-nowrap rounded-t transition-all">
+                            📱 Dispositivo
+                                class="py-3 px-2 font-semibold whitespace-nowrap">
+                            📱 Dispositivo
+                        </button>
+                        <button @click="activeTab = 'history'" 
+                                :class="activeTab === 'history' ? 'border-b-2 border-blue-600 text-blue-600 bg-white' : 'text-gray-600'"
+                                class="py-3 px-4 font-semibold whitespace-nowrap rounded-t transition-all">
+                            🕐 Histórico ({{ deviceData.length }})
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Content Area - Scrollable -->
+                <div class="flex-1 overflow-y-auto p-6 bg-gray-50">
+                    <!-- Info Tab -->
+                    <div v-show="activeTab === 'info'">
+                        <div v-if="deviceData.length > 0" class="space-y-6">
+                            <!-- Resumo Geral -->
+                            <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-lg p-6 shadow-lg">
+                                <h3 class="text-2xl font-bold mb-4">📊 Resumo Geral</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    <div class="bg-white bg-opacity-20 rounded p-3">
+                                        <div class="text-xs opacity-90">Total de Coletas</div>
+                                        <div class="text-2xl font-bold">{{ deviceData.length }}</div>
+                                    </div>
+                                    <div class="bg-white bg-opacity-20 rounded p-3">
+                                        <div class="text-xs opacity-90">Arquivos</div>
+                                        <div class="text-2xl font-bold">{{ deviceFiles.length }}</div>
+                                    </div>
+                                    <div class="bg-white bg-opacity-20 rounded p-3">
+                                        <div class="text-xs opacity-90">Fotos</div>
+                                        <div class="text-2xl font-bold">{{ devicePhotos.length }}</div>
+                                    </div>
+                                    <div class="bg-white bg-opacity-20 rounded p-3">
+                                        <div class="text-xs opacity-90">Localizações</div>
+                                        <div class="text-2xl font-bold">{{ locations.length }}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Último Registro -->
+                            <div class="bg-white rounded-lg p-6 shadow">
+                                <h3 class="text-xl font-bold mb-4 flex items-center">
+                                    <span class="text-2xl mr-2">📱</span>
+                                    Informações do Dispositivo
+                                </h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Fabricante</div>
+                                        <div class="font-semibold text-lg">
+                                            {{ deviceData[0].device?.manufacturer || 'N/A' }}
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Modelo</div>
+                                        <div class="font-semibold text-lg">
+                                            {{ deviceData[0].device?.model || 'N/A' }}
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Sistema Operacional</div>
+                                        <div class="font-semibold text-lg">
+                                            {{ deviceData[0].device?.platform }} {{ deviceData[0].device?.version }}
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Marca</div>
+                                        <div class="font-semibold text-lg">
+                                            {{ deviceData[0].device?.brand || 'N/A' }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Rede e Conexão -->
+                            <div class="bg-white rounded-lg p-6 shadow">
+                                <h3 class="text-xl font-bold mb-4 flex items-center">
+                                    <span class="text-2xl mr-2">🌐</span>
+                                    Conexão e Rede
+                                </h3>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Tipo de Conexão</div>
+                                        <div class="font-semibold">
+                                            {{ deviceData[0].network?.connectionType || 'N/A' }}
+                                            <span v-if="deviceData[0].network?.isWiFi" class="text-green-600">📶 WiFi</span>
+                                            <span v-else-if="deviceData[0].network?.isMobile" class="text-blue-600">📱 Móvel</span>
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">IP Local</div>
+                                        <div class="font-semibold">
+                                            {{ deviceData[0].network?.localIP || 'N/A' }}
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Bateria</div>
+                                        <div class="font-semibold">
+                                            {{ deviceData[0].battery?.level ? deviceData[0].battery.level + '%' : 'N/A' }}
+                                            <span v-if="deviceData[0].battery?.isCharging" class="text-green-600">⚡ Carregando</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Última Localização -->
+                            <div v-if="deviceData[0].location" class="bg-white rounded-lg p-6 shadow">
+                                <h3 class="text-xl font-bold mb-4 flex items-center">
+                                    <span class="text-2xl mr-2">📍</span>
+                                    Última Localização
+                                </h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Latitude</div>
+                                        <div class="font-mono">{{ deviceData[0].location.latitude }}</div>
+                                    </div>
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Longitude</div>
+                                        <div class="font-mono">{{ deviceData[0].location.longitude }}</div>
+                                    </div>
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Precisão</div>
+                                        <div>{{ deviceData[0].location.accuracy ? deviceData[0].location.accuracy.toFixed(0) + 'm' : 'N/A' }}</div>
+                                    </div>
+                                    <div class="p-4 bg-gray-50 rounded">
+                                        <div class="text-sm text-gray-600 mb-1">Atualizado</div>
+                                        <div class="text-sm">{{ formatDate(deviceData[0].timestamp) }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="text-center text-gray-500 py-12">
+                            <div class="text-6xl mb-4">📭</div>
+                            <p class="text-lg">Nenhum dado coletado ainda</p>
+                        </div>
+                    </div>
+
+                    <!-- Locations Tab -->
+                    <div v-show="activeTab === 'locations'">
+                        <div v-if="locations.length > 0">
+                            <div id="map" style="height: 400px; width: 100%;" class="rounded-lg mb-4"></div>
+                            <div class="space-y-2 max-h-96 overflow-y-auto">
+                                <div v-for="loc in locations" :key="loc._id" class="p-3 border rounded">
+                                    <div class="text-sm font-semibold">
+                                        📍 {{ loc.location.latitude.toFixed(6) }}, {{ loc.location.longitude.toFixed(6) }}
+                                    </div>
+                                    <div class="text-xs text-gray-600">
+                                        {{ formatDate(loc.timestamp) }} - Precisão: {{ loc.location.accuracy?.toFixed(0) }}m
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="text-center text-gray-500 py-8">
+                            Nenhuma localização registrada
+                        </div>
+                    </div>
+
+                    <!-- Files Tab -->
+                    <div v-show="activeTab === 'files'">
+                        <div v-if="deviceFiles.length > 0" class="space-y-2 max-h-96 overflow-y-auto">
+                            <div class="mb-3 p-3 bg-blue-50 rounded">
+                                <h4 class="font-semibold mb-2">Estatísticas</h4>
+                                <div class="grid grid-cols-3 gap-2 text-sm">
+                                    <div><span class="font-semibold">{{ fileStats.total || 0 }}</span> Total</div>
+                                    <div><span class="font-semibold">{{ fileStats.images || 0 }}</span> Imagens</div>
+                                    <div><span class="font-semibold">{{ fileStats.documents || 0 }}</span> Docs</div>
+                                </div>
+                            </div>
+                            <div v-for="file in deviceFiles" :key="file.id" class="p-3 border rounded hover:bg-gray-50">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex-1">
+                                        <div class="font-semibold text-sm truncate">{{ file.name }}</div>
+                                        <div class="text-xs text-gray-600">{{ formatFileSize(file.size) }} • {{ file.type }}</div>
+                                        <div class="text-xs text-gray-500">{{ formatDate(file.modified) }}</div>
+                                    </div>
+                                    <div class="text-2xl ml-2">
+                                        {{ file.type === 'image' ? '🖼️' : file.type === 'document' ? '📄' : '📁' }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="text-center text-gray-500 py-8">
+                            Nenhum arquivo coletado
+                        </div>
+                    </div>
+
+                    <!-- Photos Tab -->
+                    <div v-show="activeTab === 'photos'">
+                        <div v-if="devicePhotos.length > 0" class="grid grid-cols-3 gap-2 max-h-96 overflow-y-auto">
+                            <div v-for="photo in devicePhotos" :key="photo.id" class="relative group">
+                                <div class="aspect-square bg-gray-200 rounded overflow-hidden">
+                                    <div class="flex items-center justify-center h-full text-4xl">
+                                        📷
+                                    </div>
+                                </div>
+                                <div class="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white text-xs p-1 truncate opacity-0 group-hover:opacity-100 transition-opacity">
+                                    {{ photo.name }}
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="text-center text-gray-500 py-8">
+                            Nenhuma foto coletada
+                        </div>
+                    </div>
+
+                    <!-- Device Tab -->
+                    <div v-show="activeTab === 'device'">
+                        <div v-if="deviceInfo" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-xs text-gray-600">Fabricante</div>
+                                    <div class="font-semibold">{{ deviceInfo.manufacturer || 'N/A' }}</div>
+                                </div>
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-xs text-gray-600">Modelo</div>
+                                    <div class="font-semibold">{{ deviceInfo.model || 'N/A' }}</div>
+                                </div>
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-xs text-gray-600">Marca</div>
+                                    <div class="font-semibold">{{ deviceInfo.brand || 'N/A' }}</div>
+                                </div>
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-xs text-gray-600">Android</div>
+                                    <div class="font-semibold">{{ deviceInfo.androidVersion || 'N/A' }}</div>
+                                </div>
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-xs text-gray-600">SDK</div>
+                                    <div class="font-semibold">{{ deviceInfo.sdkInt || 'N/A' }}</div>
+                                </div>
+                                <div class="p-3 bg-gray-50 rounded">
+                                    <div class="text-xs text-gray-600">Hardware</div>
+                                    <div class="font-semibold">{{ deviceInfo.hardware || 'N/A' }}</div>
+                                </div>
+                            </div>
+                            <div class="p-3 bg-blue-50 rounded">
+                                <div class="text-xs text-gray-600 mb-1">Última Atualização</div>
+                                <div class="text-sm">{{ formatDate(deviceInfo.lastUpdated) }}</div>
+                            </div>
+                        </div>
+                        <div v-else class="text-center text-gray-500 py-8">
+                            Informações do dispositivo não disponíveis
+                        </div>
+                    </div>
+
+                    <!-- History Tab -->
+                    <div v-show="activeTab === 'history'">
+                        <div v-if="deviceData.length > 0" class="space-y-2 max-h-96 overflow-y-auto">
+                            <div v-for="data in deviceData" :key="data._id" class="p-3 border rounded">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <div class="text-sm font-semibold">{{ formatDate(data.timestamp) }}</div>
+                                        <div class="text-xs text-gray-600 mt-1">
+                                            {{ data.network?.connectionType || 'N/A' }}
+                                            <span v-if="data.location?.latitude"> • GPS: ✓</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="text-center text-gray-500 py-8">
+                            Nenhum histórico encontrado
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Footer do Modal -->
+                <div class="border-t p-4 bg-gray-100 flex justify-between items-center">
+                    <div class="text-sm text-gray-600">
+                        <span class="font-semibold">{{ selectedDeviceId }}</span> • Última atualização: {{ deviceData.length > 0 ? formatDate(deviceData[0].timestamp) : 'N/A' }}
+                    </div>
+                    <button @click="refreshData()" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+                        🔄 Atualizar Dados
+                    </button>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    apiUrl: '/api',
+                    stats: {
+                        totalDevices: 0,
+                        totalRecords: 0,
+                        totalScreenshots: 0,
+                        recordsLast24h: 0
+                    },
+                    devices: [],
+                    selectedDeviceId: null,
+                    deviceData: [],
+                    locations: [],
+                    deviceFiles: [],
+                    devicePhotos: [],
+                    deviceInfo: null,
+                    fileStats: {},
+                    activeTab: 'info',
+                    map: null
+                };
+            },
+            mounted() {
+                this.loadStats();
+                this.loadDevices();
+                setInterval(() => {
+                    this.loadStats();
+                    this.loadDevices();
+                }, 30000); // Atualiza a cada 30 segundos
+            },
+            methods: {
+                async loadStats() {
+                    try {
+                        const response = await axios.get(`${this.apiUrl}/stats`);
+                        this.stats = response.data.stats;
+                    } catch (error) {
+                        console.error('Erro ao carregar estatísticas:', error);
+                    }
+                },
+                async loadDevices() {
+                    try {
+                        const response = await axios.get(`${this.apiUrl}/devices`);
+                        this.devices = response.data.devices;
+                    } catch (error) {
+                        console.error('Erro ao carregar dispositivos:', error);
+                    }
+                },
+                async selectDevice(deviceId) {
+                    this.selectedDeviceId = deviceId;
+                    this.activeTab = 'info';
+                    
+                    // Carregar dados do dispositivo
+                    try {
+                        const response = await axios.get(`${this.apiUrl}/device/${deviceId}`);
+                        this.deviceData = response.data.data;
+                    } catch (error) {
+                        console.error('Erro ao carregar dados do dispositivo:', error);
+                    }
+                    
+                    // Carregar localizações
+                    try {
+                        const response = await axios.get(`${this.apiUrl}/device/${deviceId}/locations`);
+                        this.locations = response.data.locations;
+                        this.$nextTick(() => {
+                            if (this.locations.length > 0) {
+                                this.initMap();
+                            }
+                        });
+                    } catch (error) {
+                        console.error('Erro ao carregar localizações:', error);
+                    }
+
+                    // Carregar arquivos
+                    this.loadDeviceFiles(deviceId);
+                    
+                    // Carregar informações detalhadas
+                    this.loadDeviceInfo(deviceId);
+                },
+                async loadDeviceFiles(deviceId) {
+                    try {
+                        // Carregar todos os arquivos
+                        const filesResponse = await axios.get(`${this.apiUrl}/device/${deviceId}/files?limit=100`);
+                        this.deviceFiles = filesResponse.data.files || [];
+                        
+                        // Separar fotos
+                        this.devicePhotos = this.deviceFiles.filter(f => f.type === 'image');
+                        
+                        // Carregar estatísticas
+                        const statsResponse = await axios.get(`${this.apiUrl}/device/${deviceId}/file-stats`);
+                        this.fileStats = statsResponse.data.stats || {};
+                    } catch (error) {
+                        console.error('Erro ao carregar arquivos:', error);
+                        this.deviceFiles = [];
+                        this.devicePhotos = [];
+                        this.fileStats = {};
+                    }
+                },
+                async loadDeviceInfo(deviceId) {
+                    try {
+                        const response = await axios.get(`${this.apiUrl}/device/${deviceId}/file-stats`);
+                        this.deviceInfo = response.data.deviceInfo || null;
+                    } catch (error) {
+                        console.error('Erro ao carregar info do dispositivo:', error);
+                        this.deviceInfo = null;
+                    }
+                },
+                initMap() {
+                    if (this.map) {
+                        this.map.remove();
+                    }
+                    
+                    if (this.locations.length === 0) return;
+                    
+                    const firstLocation = this.locations[0].location;
+                    this.map = L.map('map').setView([firstLocation.latitude, firstLocation.longitude], 13);
+                    
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors'
+                    }).addTo(this.map);
+                    
+                    this.locations.forEach((loc, index) => {
+                        const marker = L.marker([loc.location.latitude, loc.location.longitude])
+                            .addTo(this.map);
+                        
+                        marker.bindPopup(`
+                            <b>${index === 0 ? 'Última posição' : `Posição ${index + 1}`}</b><br>
+                            ${this.formatDate(loc.timestamp)}<br>
+                            Precisão: ${loc.location.accuracy?.toFixed(0)}m
+                        `);
+                        
+                        if (index === 0) {
+                            marker.openPopup();
+                        }
+                    });
+                },
+                formatDate(dateString) {
+                    const date = new Date(dateString);
+                    return date.toLocaleString('pt-BR');
+                },
+                formatFileSize(bytes) {
+                    if (!bytes) return '0 B';
+                    if (bytes < 1024) return bytes + ' B';
+                    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+                    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+                    return (bytes / (1024 * 1024 * 1024)).toFixed(1) + ' GB';
+                },
+                refreshData() {
+                    this.loadStats();
+                    this.loadDevices();
+                    if (this.selectedDeviceId) {
+                        this.selectDevice(this.selectedDeviceId);
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
