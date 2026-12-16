@@ -34,7 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Card de Status
+                // Status Card
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -52,8 +52,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(height: 16),
                         Text(
                           provider.isMonitoring
-                              ? 'MONITORAMENTO ATIVO'
-                              : 'MONITORAMENTO INATIVO',
+                              ? 'MONITORING ACTIVE'
+                              : 'MONITORING INACTIVE',
                           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: provider.isMonitoring
@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         if (provider.isMonitoring) ...[
                           const SizedBox(height: 8),
                           Text(
-                            'Coletando dados a cada ${AppConfig.getCollectionInterval()}s',
+                            'Collecting data every ${AppConfig.getCollectionInterval()}s',
                             style: Theme.of(context).textTheme.bodyMedium,
                           ),
                         ],
@@ -72,17 +72,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                
+
                 const SizedBox(height: 16),
-                
-                // Botão Principal
+
+                // Primary Action Button
                 ElevatedButton.icon(
                   onPressed: _isLoading ? null : _toggleMonitoring,
                   icon: Icon(
                     provider.isMonitoring ? Icons.stop : Icons.play_arrow,
                   ),
                   label: Text(
-                    provider.isMonitoring ? 'PARAR' : 'INICIAR',
+                    provider.isMonitoring ? 'STOP' : 'START',
                     style: const TextStyle(fontSize: 18),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -93,15 +93,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 20),
                   ),
                 ),
-                
+
                 const SizedBox(height: 24),
-                
-                // Estatísticas
+
+                // Statistics
                 Row(
                   children: [
                     Expanded(
                       child: _buildStatCard(
-                        'Coletas',
+                        'Collections',
                         provider.collectionCount.toString(),
                         Icons.data_usage,
                         Colors.blue,
@@ -118,10 +118,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 16),
-                
-                // Última Coleta
+
+                // Last Collection
                 if (provider.lastData != null)
                   Card(
                     child: Padding(
@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               const Icon(Icons.schedule, size: 20),
                               const SizedBox(width: 8),
                               Text(
-                                'Última Coleta',
+                                'Last Collection',
                                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -148,23 +148,23 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           if (provider.lastData!['location'] != null)
                             _buildDataRow(
-                              'Localização',
+                              'Location',
                               '${provider.lastData!['location']['latitude']?.toStringAsFixed(4)}, '
                               '${provider.lastData!['location']['longitude']?.toStringAsFixed(4)}',
                             ),
                           if (provider.lastData!['network'] != null)
                             _buildDataRow(
-                              'Conexão',
+                              'Connection',
                               provider.lastData!['network']['connectionType'] ?? 'N/A',
                             ),
                         ],
                       ),
                     ),
                   ),
-                
+
                 const SizedBox(height: 16),
-                
-                // Mensagem de Erro
+
+                // Error Message
                 if (provider.error != null)
                   Card(
                     color: Colors.red[50],
@@ -253,23 +253,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _toggleMonitoring() async {
     final provider = context.read<MonitoringProvider>();
-    
+
     if (provider.isMonitoring) {
-      // Parar monitoramento
+      // Stop monitoring
       await MonitoringService.stopMonitoring();
       provider.setMonitoring(false);
-      provider.addLog('Monitoramento parado');
+      provider.addLog('Monitoring stopped');
     } else {
-      // Verificar permissões antes de iniciar
+      // Check permissions before starting
       setState(() => _isLoading = true);
-      
+
       final hasPermissions = await PermissionsService.requestAllPermissions();
-      
+
       if (!hasPermissions) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Permissões necessárias não foram concedidas'),
+              content: Text('Required permissions were not granted'),
               backgroundColor: Colors.red,
             ),
           );
@@ -277,8 +277,8 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() => _isLoading = false);
         return;
       }
-      
-      // Iniciar monitoramento
+
+      // Start monitoring
       await MonitoringService.startMonitoring(
         onDataCollected: (data) {
           provider.updateLastData(data);
@@ -288,10 +288,10 @@ class _HomeScreenState extends State<HomeScreen> {
           provider.setError(error);
         },
       );
-      
+
       provider.setMonitoring(true);
-      provider.addLog('Monitoramento iniciado');
-      
+      provider.addLog('Monitoring started');
+
       setState(() => _isLoading = false);
     }
   }
@@ -304,13 +304,13 @@ class _HomeScreenState extends State<HomeScreen> {
       applicationIcon: const Icon(Icons.monitor, size: 48),
       children: [
         const Text(
-          'App de monitoramento mobile robusto e profissional.\n\n'
-          'Recursos:\n'
-          '• Monitoramento de localização GPS\n'
-          '• Informações de rede e conectividade\n'
-          '• Coleta de dados do dispositivo\n'
-          '• Envio automático para servidor\n'
-          '• Interface moderna e intuitiva',
+          'Robust and professional mobile monitoring app.\n\n'
+          'Features:\n'
+          '• GPS location tracking\n'
+          '• Network and connectivity info\n'
+          '• Device data collection\n'
+          '• Automatic server upload\n'
+          '• Modern and intuitive interface',
         ),
       ],
     );
