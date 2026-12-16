@@ -10,7 +10,7 @@ class MonitoringScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Monitor de Atividade'),
+        title: const Text('Activity Monitor'),
         actions: [
           Consumer<MonitoringProvider>(
             builder: (context, provider, child) {
@@ -19,7 +19,7 @@ class MonitoringScreen extends StatelessWidget {
                 onPressed: provider.logs.isEmpty ? null : () {
                   provider.clearLogs();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Logs limpos')),
+                    const SnackBar(content: Text('Logs cleared')),
                   );
                 },
               );
@@ -31,7 +31,7 @@ class MonitoringScreen extends StatelessWidget {
         builder: (context, provider, child) {
           return Column(
             children: [
-              // Header com estatísticas
+              // Statistics Header
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -44,12 +44,12 @@ class MonitoringScreen extends StatelessWidget {
                         _buildStatItem(
                           context,
                           'Status',
-                          provider.isMonitoring ? 'ATIVO' : 'INATIVO',
+                          provider.isMonitoring ? 'ACTIVE' : 'INACTIVE',
                           provider.isMonitoring ? Colors.green : Colors.grey,
                         ),
                         _buildStatItem(
                           context,
-                          'Coletas',
+                          'Collections',
                           provider.collectionCount.toString(),
                           Colors.blue,
                         ),
@@ -64,10 +64,10 @@ class MonitoringScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              
+
               const Divider(height: 1),
-              
-              // Lista de Logs
+
+              // Logs List
               Expanded(
                 child: provider.logs.isEmpty
                     ? Center(
@@ -81,7 +81,7 @@ class MonitoringScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'Nenhum log ainda',
+                              'No logs yet',
                               style: TextStyle(
                                 fontSize: 18,
                                 color: Colors.grey[600],
@@ -89,7 +89,7 @@ class MonitoringScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Inicie o monitoramento para ver os logs',
+                              'Start monitoring to see logs',
                               style: TextStyle(
                                 fontSize: 14,
                                 color: Colors.grey[500],
@@ -121,10 +121,10 @@ class MonitoringScreen extends StatelessWidget {
                               trailing: IconButton(
                                 icon: const Icon(Icons.copy, size: 16),
                                 onPressed: () {
-                                  // TODO: Copiar log para clipboard
+                                  // TODO: Copy log to clipboard
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                      content: Text('Log copiado'),
+                                      content: Text('Log copied'),
                                       duration: Duration(seconds: 1),
                                     ),
                                   );
@@ -135,14 +135,14 @@ class MonitoringScreen extends StatelessWidget {
                         },
                       ),
               ),
-              
-              // Botão de Estatísticas Detalhadas
+
+              // Detailed Statistics Button
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: ElevatedButton.icon(
                   onPressed: () => _showDetailedStats(context),
                   icon: const Icon(Icons.analytics),
-                  label: const Text('Ver Estatísticas Detalhadas'),
+                  label: const Text('View Detailed Statistics'),
                   style: ElevatedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 48),
                   ),
@@ -176,30 +176,30 @@ class MonitoringScreen extends StatelessWidget {
   }
 
   Color _getLogColor(String log) {
-    if (log.contains('Erro')) return Colors.red;
-    if (log.contains('iniciado')) return Colors.green;
-    if (log.contains('parado')) return Colors.orange;
+    if (log.contains('Error')) return Colors.red;
+    if (log.contains('started')) return Colors.green;
+    if (log.contains('stopped')) return Colors.orange;
     return Colors.blue;
   }
 
   Future<void> _showDetailedStats(BuildContext context) async {
     final stats = await MonitoringService.getStatistics();
-    
+
     if (!context.mounted) return;
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Estatísticas Detalhadas'),
+        title: const Text('Detailed Statistics'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildStatRow('Status', stats['is_monitoring'] ? 'Ativo' : 'Inativo'),
-              _buildStatRow('Total de Coletas', stats['collection_count'].toString()),
+              _buildStatRow('Status', stats['is_monitoring'] ? 'Active' : 'Inactive'),
+              _buildStatRow('Total Collections', stats['collection_count'].toString()),
               _buildStatRow('Screenshots (MB)', stats['screenshots_size_mb']),
-              _buildStatRow('Intervalo (s)', stats['interval_seconds'].toString()),
+              _buildStatRow('Interval (s)', stats['interval_seconds'].toString()),
               _buildStatRow('Device ID', stats['device_id']),
             ],
           ),
@@ -207,7 +207,7 @@ class MonitoringScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Fechar'),
+            child: const Text('Close'),
           ),
         ],
       ),
