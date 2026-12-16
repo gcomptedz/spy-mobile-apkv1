@@ -6,13 +6,20 @@ allprojects {
 }
 
 rootProject.buildDir = "../build"
-subprojects {
+subprojects { project ->
     project.buildDir = "${rootProject.buildDir}/${project.name}"
-    afterEvaluate { project ->
-        if (project.hasProperty("android")) {
-            project.android {
+    afterEvaluate { p ->
+        if (p.hasProperty("android")) {
+            p.android {
                 if (compileSdk == null) {
                     compileSdk = 34
+                }
+                if (!extensions.extraProperties.has("flutter")) {
+                    extensions.extraProperties.set("flutter", [
+                        compileSdkVersion: 34,
+                        minSdkVersion: 21,
+                        targetSdkVersion: 34
+                    ])
                 }
             }
         }
