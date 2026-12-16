@@ -6,25 +6,24 @@ allprojects {
 }
 
 rootProject.buildDir = "../build"
+
+class FlutterExtensionCompat {
+    int compileSdkVersion = 34
+    int minSdkVersion = 21
+    int targetSdkVersion = 34
+}
+
 subprojects { project ->
     project.buildDir = "${rootProject.buildDir}/${project.name}"
-    afterEvaluate { p ->
-        if (p.hasProperty("android")) {
-            p.android {
-                if (compileSdk == null) {
-                    compileSdk = 34
-                }
-                if (!extensions.extraProperties.has("flutter")) {
-                    extensions.extraProperties.set("flutter", [
-                        compileSdkVersion: 34,
-                        minSdkVersion: 21,
-                        targetSdkVersion: 34
-                    ])
-                }
-            }
+    project.plugins.withId("com.android.library") {
+        def androidExt = project.extensions.findByName("android")
+        if (androidExt != null && !androidExt.metaClass.hasProperty(androidExt, "flutter")) {
+            androidExt.ext.flutter = new FlutterExtensionCompat()
         }
+        androidExt?.compileSdk = 34
     }
 }
+
 subprojects {
     project.evaluationDependsOn(":app")
 }
