@@ -45,14 +45,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Configurações'),
+        title: const Text('Settings'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Seção de Servidor
+          // Server Section
           Text(
-            'SERVIDOR',
+            'SERVER',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: Theme.of(context).primaryColor,
                   fontWeight: FontWeight.bold,
@@ -67,8 +67,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   TextField(
                     controller: _serverUrlController,
                     decoration: const InputDecoration(
-                      labelText: 'URL do Servidor',
-                      hintText: 'https://servidor.com',
+                      labelText: 'Server URL',
+                      hintText: 'https://server.com',
                       prefixIcon: Icon(Icons.cloud),
                     ),
                   ),
@@ -76,7 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   TextField(
                     controller: _intervalController,
                     decoration: const InputDecoration(
-                      labelText: 'Intervalo de Coleta (segundos)',
+                      labelText: 'Collection Interval (seconds)',
                       hintText: '120',
                       prefixIcon: Icon(Icons.timer),
                     ),
@@ -86,7 +86,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ElevatedButton.icon(
                     onPressed: _saveSettings,
                     icon: const Icon(Icons.save),
-                    label: const Text('Salvar Configurações'),
+                    label: const Text('Save Settings'),
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size(double.infinity, 48),
                     ),
@@ -95,12 +95,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-          
+
           const SizedBox(height: 24),
-          
-          // Seção de Permissões
+
+          // Permissions Section
           Text(
-            'PERMISSÕES',
+            'PERMISSIONS',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: Theme.of(context).primaryColor,
                   fontWeight: FontWeight.bold,
@@ -111,32 +111,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               children: [
                 _buildPermissionTile(
-                  'Localização',
-                  'Necessária para rastrear GPS',
+                  'Location',
+                  'Required to track GPS',
                   Icons.location_on,
                   _permissions['location'] ?? false,
                   () => PermissionsService.requestLocationPermission().then((_) => _loadPermissions()),
                 ),
                 const Divider(height: 1),
                 _buildPermissionTile(
-                  'Localização em Background',
-                  'Para monitoramento contínuo',
+                  'Background Location',
+                  'For continuous monitoring',
                   Icons.location_searching,
                   _permissions['locationAlways'] ?? false,
                   () => PermissionsService.requestLocationPermission().then((_) => _loadPermissions()),
                 ),
                 const Divider(height: 1),
                 _buildPermissionTile(
-                  'Armazenamento',
-                  'Para salvar screenshots',
+                  'Storage',
+                  'To save screenshots',
                   Icons.sd_storage,
                   _permissions['storage'] ?? false,
                   () => PermissionsService.requestStoragePermission().then((_) => _loadPermissions()),
                 ),
                 const Divider(height: 1),
                 _buildPermissionTile(
-                  'Câmera',
-                  'Para capturar imagens',
+                  'Camera',
+                  'To capture images',
                   Icons.camera_alt,
                   _permissions['camera'] ?? false,
                   () => PermissionsService.requestCameraPermission().then((_) => _loadPermissions()),
@@ -144,12 +144,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          
+
           const SizedBox(height: 24),
-          
-          // Seção de Armazenamento
+
+          // Storage Section
           Text(
-            'ARMAZENAMENTO',
+            'STORAGE',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: Theme.of(context).primaryColor,
                   fontWeight: FontWeight.bold,
@@ -168,7 +168,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (snapshot.hasData) {
                         return Text('${snapshot.data?.toStringAsFixed(2)} MB');
                       }
-                      return const Text('Calculando...');
+                      return const Text('Calculating...');
                     },
                   ),
                   trailing: IconButton(
@@ -179,19 +179,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.cleaning_services),
-                  title: const Text('Limpar dados antigos'),
-                  subtitle: const Text('Remover dados com mais de 7 dias'),
+                  title: const Text('Clear old data'),
+                  subtitle: const Text('Remove data older than 7 days'),
                   onTap: _confirmCleanup,
                 ),
               ],
             ),
           ),
-          
+
           const SizedBox(height: 24),
-          
-          // Seção de Informações
+
+          // Information Section
           Text(
-            'INFORMAÇÕES',
+            'INFORMATION',
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: Theme.of(context).primaryColor,
                   fontWeight: FontWeight.bold,
@@ -208,9 +208,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: IconButton(
                     icon: const Icon(Icons.copy),
                     onPressed: () {
-                      // TODO: Copiar para clipboard
+                      // TODO: Copy to clipboard
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('ID copiado')),
+                        const SnackBar(content: Text('ID copied')),
                       );
                     },
                   ),
@@ -218,26 +218,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.info),
-                  title: const Text('Versão'),
+                  title: const Text('Version'),
                   subtitle: const Text('2.0.0'),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.code),
-                  title: const Text('Tecnologia'),
+                  title: const Text('Technology'),
                   subtitle: const Text('Flutter / Dart'),
                 ),
               ],
             ),
           ),
-          
+
           const SizedBox(height: 24),
-          
-          // Botão de Reset
+
+          // Reset Button
           ElevatedButton.icon(
             onPressed: _confirmReset,
             icon: const Icon(Icons.refresh),
-            label: const Text('Resetar App'),
+            label: const Text('Reset App'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
               foregroundColor: Colors.white,
@@ -264,7 +264,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ? const Icon(Icons.check_circle, color: Colors.green)
           : TextButton(
               onPressed: onRequest,
-              child: const Text('Permitir'),
+              child: const Text('Allow'),
             ),
     );
   }
@@ -273,11 +273,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final prefs = AppConfig.prefs;
     await prefs.setString('server_url', _serverUrlController.text);
     await prefs.setInt('collection_interval', int.parse(_intervalController.text));
-    
+
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Configurações salvas com sucesso'),
+          content: Text('Settings saved successfully'),
           backgroundColor: Colors.green,
         ),
       );
@@ -286,14 +286,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _deleteOldScreenshots() async {
     final count = await ScreenshotService.deleteOldScreenshots(daysOld: 7);
-    
+
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('$count screenshots antigos removidos'),
+          content: Text('$count old screenshots removed'),
         ),
       );
-      setState(() {}); // Atualizar a UI
+      setState(() {}); // Refresh UI
     }
   }
 
@@ -301,24 +301,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirmar Limpeza'),
+        title: const Text('Confirm Cleanup'),
         content: const Text(
-          'Isso irá remover todos os dados com mais de 7 dias. Continuar?',
+          'This will remove all data older than 7 days. Continue?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Limpar'),
+            child: const Text('Clear'),
           ),
         ],
       ),
     );
-    
+
     if (confirm == true) {
       await _deleteOldScreenshots();
     }
@@ -328,34 +328,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Resetar App'),
+        title: const Text('Reset App'),
         content: const Text(
-          'Isso irá resetar todas as configurações e dados. Continuar?',
+          'This will reset all settings and data. Continue?',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Resetar'),
+            child: const Text('Reset'),
           ),
         ],
       ),
     );
-    
+
     if (confirm == true) {
       final provider = context.read<MonitoringProvider>();
       provider.reset();
       await AppConfig.prefs.clear();
       await AppConfig.initialize();
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('App resetado com sucesso'),
+            content: Text('App reset successfully'),
             backgroundColor: Colors.green,
           ),
         );
